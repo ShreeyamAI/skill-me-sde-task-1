@@ -1,0 +1,21 @@
+# Library Lending Service
+
+Clean, layered Python domain model and in-memory persistence for a library lending service, built without database or API dependencies so business rules stay easy to test and extend.
+
+## Module Layout
+
+- `models.py`: Core domain dataclasses (`Book`, `Copy`, `Loan`).
+- `store.py`: Dict-backed in-memory repositories (`BookRepository`, `CopyRepository`, `LoanRepository`) with `add`, `get`, and `list` operations keyed by entity ID (`isbn`, `copy_id`, `loan_id`), plus `DuplicateRecordError` validation.
+- `library_service.py`: Business logic (`LibraryService.checkout` and `LibraryService.return_copy`) and domain exceptions (`NoCopyAvailableError`, `BookNotFoundError`, `LoanNotFoundError`, `LoanAlreadyReturnedError`).
+- `tests/test_library_service.py`: Unit tests covering repository operations and happy/error paths for checkout and return workflows.
+- `pyproject.toml`: Pytest configuration (`pythonpath`, `testpaths`).
+
+## Running the Tests
+
+Create a virtual environment (if not already present), install `pytest`, and run the test suite:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install pytest
+.venv/bin/pytest -v
+```
