@@ -1,6 +1,6 @@
 """Business logic for the library lending service."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Callable, Optional, Protocol
 import uuid
 
@@ -25,6 +25,8 @@ class LoanRepositoryProtocol(Protocol):
     def add(self, item: Loan) -> Loan: ...
 
     def get(self, item_id: str) -> Optional[Loan]: ...
+
+    def list(self) -> list[Loan]: ...
 
 
 class LibraryError(Exception):
@@ -99,3 +101,15 @@ class LibraryService:
         loan.returned = True
         loan.copy.is_available = True
         return loan
+
+    def list_overdue(self, today: Optional[date] = None) -> list[Loan]:
+        """Return all unreturned loans whose due_date is strictly before today."""
+        if today is not None and (not isinstance(today, date) or isinstance(today, datetime)):
+            raise TypeError("today must be a datetime.date instance")
+
+        reference_date = today if today is not None else self._clock()
+        return [
+            loan
+            for loan in self._loans.list()
+            if not loan.returned and loan.due_date < reference_date
+        ]

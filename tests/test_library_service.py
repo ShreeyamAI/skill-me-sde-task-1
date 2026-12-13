@@ -1,6 +1,6 @@
 """Unit tests for the library lending service and in-memory repositories."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 
@@ -245,3 +245,69 @@ class TestLibraryServiceReturn:
 
         with pytest.raises(LoanAlreadyReturnedError):
             service.return_copy(loan.loan_id)
+
+
+class TestLibraryServiceOverdue:
+    def test_list_overdue_with_fixed_fake_today(
+        self,
+        repos: tuple[BookRepository, CopyRepository, LoanRepository],
+        sample_book: Book,
+    ) -> None:
+        book_repo, copy_repo, loan_repo = repos
+        book_repo.add(sample_book)
+        for idx in range(1, 5):
+            copy_repo.add(Copy(copy_id=f"c{idx}", book=sample_book))
+
+        # Check out on different days using a mutable fake clock.
+        current_day = date(2026, 12, 1)
+        svc = LibraryService(
+            book_repo=book_repo,
+            copy_repo=copy_repo,
+            loan_repo=loan_repo,
+            clock=lambda: current_day,
+        )
+
+        # Due 2026-12-15 (past due on fake_today = 2026-12-20)
+        overdue_active_loan = svc.checkout(sample_book.isbn, "Alice")
+
+        # Also due 2026-12-15, returned before fake_today
+        overdue_returned_loan = svc.checkout(sample_book.isbn, "Bob")
+        svc.return_copy(overdue_returned_loan.loan_id)
+
+        # Due 2026-12-20 (exactly due on fake_today, not yet overdue)
+        current_day = date(2026, 12, 6)
+        due_today_loan = svc.checkout(sample_book.isbn, "Charlie")
+        assert due_today_loan.due_date == date(2026, 12, 20)
+
+        # Due 2026-12-24 (in the future relative to fake_today)
+        current_day = date(2026, 12, 10)
+        future_loan = svc.checkout(sample_book.isbn, "Dana")
+        assert future_loan.due_date == date(2026, 12, 24)
+
+        fake_today = date(2026, 12, 20)
+        overdue = svc.list_overdue(fake_today)
+
+        assert overdue == [overdue_active_loan]
+
+    def test_list_overdue_returns_empty_when_none_overdue(
+        self,
+        repos: tuple[BookRepository, CopyRepository, LoanRepository],
+        service: LibraryService,
+        sample_book: Book,
+    ) -> None:
+        book_repo, copy_repo, _ = repos
+        book_repo.add(sample_book)
+        copy_repo.add(Copy(copy_id="c1", book=sample_book))
+
+        service.checkout(sample_book.isbn, "Alice")  # due FIXED_TODAY + 14 days
+
+        assert service.list_overdue(FIXED_TODAY + timedelta(days=14)) == []
+
+    def test_list_overdue_rejects_invalid_date_type(
+        self, service: LibraryService
+    ) -> None:
+        with pytest.raises(TypeError, match="datetime.date"):
+            service.list_overdue("2026-12-20")  # type: ignore[arg-type]
+
+        with pytest.raises(TypeError, match="datetime.date"):
+            service.list_overdue(datetime(2026, 12, 20, 12, 0))
