@@ -6,7 +6,7 @@ Clean, layered Python domain model and in-memory persistence for a library lendi
 
 - `models.py`: Core domain dataclasses (`Book`, `Copy`, `Loan`).
 - `store.py`: Dict-backed in-memory repositories (`BookRepository`, `CopyRepository`, `LoanRepository`) with `add`, `get`, and `list` operations keyed by entity ID (`isbn`, `copy_id`, `loan_id`), plus `DuplicateRecordError` validation.
-- `library_service.py`: Business logic (`LibraryService.checkout` and `LibraryService.return_copy`) and domain exceptions (`NoCopyAvailableError`, `BookNotFoundError`, `LoanNotFoundError`, `LoanAlreadyReturnedError`).
+- `library_service.py`: Business logic (`LibraryService.checkout` and `LibraryService.return_copy`), repository `Protocol` interfaces (`BookRepositoryProtocol`, `CopyRepositoryProtocol`, `LoanRepositoryProtocol`), and domain exceptions (`NoCopyAvailableError`, `BookNotFoundError`, `LoanNotFoundError`, `LoanAlreadyReturnedError`).
 - `tests/test_library_service.py`: Unit tests covering repository operations and happy/error paths for checkout and return workflows.
 - `pyproject.toml`: Pytest configuration (`pythonpath`, `testpaths`).
 

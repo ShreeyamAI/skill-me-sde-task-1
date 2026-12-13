@@ -1,11 +1,30 @@
 """Business logic for the library lending service."""
 
 from datetime import date, timedelta
-from typing import Callable
+from typing import Callable, Optional, Protocol
 import uuid
 
-from models import Loan
-from store import BookRepository, CopyRepository, LoanRepository
+from models import Book, Copy, Loan
+
+
+class BookRepositoryProtocol(Protocol):
+    """Repository interface required by LibraryService for catalog lookups."""
+
+    def get(self, item_id: str) -> Optional[Book]: ...
+
+
+class CopyRepositoryProtocol(Protocol):
+    """Repository interface required by LibraryService for copy availability."""
+
+    def find_available_by_isbn(self, isbn: str) -> Optional[Copy]: ...
+
+
+class LoanRepositoryProtocol(Protocol):
+    """Repository interface required by LibraryService for loan persistence."""
+
+    def add(self, item: Loan) -> Loan: ...
+
+    def get(self, item_id: str) -> Optional[Loan]: ...
 
 
 class LibraryError(Exception):
@@ -35,9 +54,9 @@ class LibraryService:
 
     def __init__(
         self,
-        book_repo: BookRepository,
-        copy_repo: CopyRepository,
-        loan_repo: LoanRepository,
+        book_repo: BookRepositoryProtocol,
+        copy_repo: CopyRepositoryProtocol,
+        loan_repo: LoanRepositoryProtocol,
         clock: Callable[[], date] = date.today,
     ) -> None:
         self._books = book_repo

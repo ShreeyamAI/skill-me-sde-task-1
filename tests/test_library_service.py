@@ -141,6 +141,23 @@ class TestLibraryServiceCheckout:
         assert copy_1.is_available is False
         assert copy_2.is_available is False
 
+    def test_checkout_last_available_copy_then_attempting_another_raises(
+        self,
+        repos: tuple[BookRepository, CopyRepository, LoanRepository],
+        service: LibraryService,
+        sample_book: Book,
+    ) -> None:
+        book_repo, copy_repo, _ = repos
+        book_repo.add(sample_book)
+        last_copy = copy_repo.add(Copy(copy_id="copy-1", book=sample_book))
+
+        loan = service.checkout(sample_book.isbn, "Alice")
+        assert loan.copy is last_copy
+        assert last_copy.is_available is False
+
+        with pytest.raises(NoCopyAvailableError):
+            service.checkout(sample_book.isbn, "Bob")
+
     def test_checkout_with_no_copies_available_raises(
         self,
         repos: tuple[BookRepository, CopyRepository, LoanRepository],
