@@ -10,7 +10,7 @@ Clean, layered Python domain model, in-memory persistence, and FastAPI HTTP API 
 - `seed.py`: Starter catalog (`SEED_CATALOG` with 24 varied books and physical copies) so search ranking and pagination work out of the box.
 - `api.py`: FastAPI application (`create_app`, `app`) exposing REST endpoints and mapping domain exceptions to HTTP status codes (`404`, `409`, `400`).
 - `demo.py`: End-to-end CLI walkthrough of the core domain service.
-- `docs/`: Week 1 demo video (`docs/demo.mp4`) and screenshots.
+- `docs/`: Week 1 demo video (`docs/demo.mp4`) and screenshots, plus Week 2 API/search/test screenshots (`week2_screenshot_1_api.png`, `week2_screenshot_2_search_and_errors.png`, `week2_screenshot_3_pytest.png`).
 - `tests/test_library_service.py`: Unit tests for repositories and `LibraryService`.
 - `tests/test_api.py`: FastAPI `TestClient` API-level tests (separate from unit tests).
 - `pyproject.toml`: Pytest configuration (`pythonpath`, `testpaths`).
