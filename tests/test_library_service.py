@@ -311,3 +311,71 @@ class TestLibraryServiceOverdue:
 
         with pytest.raises(TypeError, match="datetime.date"):
             service.list_overdue(datetime(2026, 12, 20, 12, 0))
+
+
+class TestLibraryServiceSearchAndLookup:
+    def test_get_loan_and_list_books(
+        self,
+        repos: tuple[BookRepository, CopyRepository, LoanRepository],
+        service: LibraryService,
+        sample_book: Book,
+    ) -> None:
+        book_repo, copy_repo, _ = repos
+        book_repo.add(sample_book)
+        copy_repo.add(Copy(copy_id="c1", book=sample_book))
+
+        assert service.list_books() == [sample_book]
+
+        loan = service.checkout(sample_book.isbn, "Alice")
+        assert service.get_loan(loan.loan_id) is loan
+
+        with pytest.raises(LoanNotFoundError):
+            service.get_loan("missing-loan")
+
+    def test_search_books_ranks_exact_title_then_partial_title_then_author(
+        self,
+        repos: tuple[BookRepository, CopyRepository, LoanRepository],
+        service: LibraryService,
+    ) -> None:
+        book_repo, _, _ = repos
+        author_match = book_repo.add(
+            Book(title="Systems Handbook", author="Python Collective", isbn="isbn-1")
+        )
+        partial_title = book_repo.add(
+            Book(title="Fluent Python", author="Luciano Ramalho", isbn="isbn-2")
+        )
+        exact_title = book_repo.add(
+            Book(title="Python", author="Guido van Rossum", isbn="isbn-3")
+        )
+        partial_title_and_author = book_repo.add(
+            Book(title="Python Tricks", author="Pythonista", isbn="isbn-4")
+        )
+        unrelated = book_repo.add(
+            Book(title="Clean Code", author="Robert Martin", isbn="isbn-5")
+        )
+
+        results = service.search_books("python")
+
+        assert results == [
+            exact_title,              # +10 exact title
+            partial_title_and_author, # +5 title +3 author = 8
+            partial_title,            # +5 title
+            author_match,             # +3 author
+        ]
+        assert unrelated not in results
+
+    def test_search_books_caps_at_top_10_and_handles_empty_or_bad_limit(
+        self,
+        repos: tuple[BookRepository, CopyRepository, LoanRepository],
+        service: LibraryService,
+    ) -> None:
+        book_repo, _, _ = repos
+        for i in range(15):
+            book_repo.add(Book(title=f"Python Book {i}", author="Author", isbn=f"isbn-{i}"))
+
+        results = service.search_books("  PYTHON  ")
+        assert len(results) == 10
+        assert service.search_books("   ") == []
+
+        with pytest.raises(ValueError, match="limit"):
+            service.search_books("python", limit=0)
